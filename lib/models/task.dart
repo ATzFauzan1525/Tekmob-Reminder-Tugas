@@ -21,6 +21,23 @@ class Task {
 
   bool get isSelesai => status == TaskStatus.selesai;
 
+  bool get isOverdue => deadline.isBefore(DateTime.now()) && !isSelesai;
+
+  bool get isDueSoon {
+    final remaining = deadline.difference(DateTime.now());
+    return remaining > Duration.zero && remaining <= const Duration(days: 3) && !isSelesai;
+  }
+
+  Duration get timeRemaining => deadline.difference(DateTime.now());
+
+  String get dueSoonLabel {
+    final remaining = timeRemaining;
+    if (remaining.isNegative) return 'Terlambat';
+    if (remaining.inHours < 24) return '${remaining.inHours} jam lagi';
+    if (remaining.inDays == 1) return '1 hari lagi';
+    return '${remaining.inDays} hari lagi';
+  }
+
   String get prioritasLabel {
     switch (prioritas) {
       case Priority.rendah:

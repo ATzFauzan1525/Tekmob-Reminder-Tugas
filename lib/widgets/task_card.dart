@@ -30,6 +30,24 @@ class TaskCard extends StatelessWidget {
     return task.deadline.isBefore(DateTime.now()) && !task.isSelesai;
   }
 
+  bool get _isDueSoon {
+    final remaining = task.deadline.difference(DateTime.now());
+    return remaining > Duration.zero &&
+        remaining <= const Duration(days: 3) &&
+        !task.isSelesai;
+  }
+
+  String get _dueSoonLabel {
+    final remaining = task.deadline.difference(DateTime.now());
+    if (remaining.inHours < 24) {
+      return '${remaining.inHours} jam lagi';
+    }
+    if (remaining.inDays == 1) {
+      return '1 hari lagi';
+    }
+    return '${remaining.inDays} hari lagi';
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -190,6 +208,26 @@ class TaskCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: AppColors.danger,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ] else if (_isDueSoon) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.warning.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                _dueSoonLabel,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppColors.warning,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),

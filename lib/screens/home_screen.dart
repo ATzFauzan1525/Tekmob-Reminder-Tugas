@@ -83,6 +83,25 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   int get _pendingCount =>
       _tasks.where((t) => t.status == TaskStatus.belumSelesai).length;
 
+  Task? get _nextDeadlineTask {
+    final pending = _tasks
+        .where((t) => t.status == TaskStatus.belumSelesai)
+        .toList();
+    if (pending.isEmpty) return null;
+    pending.sort((a, b) => a.deadline.compareTo(b.deadline));
+    return pending.first;
+  }
+
+  int get _urgentDeadlineCount {
+    final now = DateTime.now();
+    return _tasks.where((t) {
+      final remaining = t.deadline.difference(now);
+      return t.status == TaskStatus.belumSelesai &&
+          remaining > Duration.zero &&
+          remaining <= const Duration(hours: 24);
+    }).length;
+  }
+
   void _navigateToAddTask() async {
     final newTask = await Navigator.push<Task>(
       context,
@@ -284,6 +303,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                if (_nextDeadlineTask != null)
+                  _buildDeadlineReminder(_nextDeadlineTask!),
               ],
             ),
           ),
@@ -392,6 +414,72 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               fontSize: 14,
               fontWeight: FontWeight.w800,
               color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeadlineReminder(Task task) {
+    final remaining = task.deadline.difference(DateTime.now());
+    final isUrgent = remaining <= const Duration(hours: 24);
+    final urgentCount = _urgentDeadlineCount;
+    final title = urgentCount > 1
+        ? '$urgentCount tugas deadline hari ini'
+        : urgentCount == 1
+            ? '1 tugas deadline hari ini'
+            : 'Deadline terdekat';
+    final subtitle = 'Tugas "${task.judul}" ${task.dueSoonLabel}';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: isUrgent ? AppColors.danger.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isUrgent ? AppColors.danger.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.24),
+          width: 1.5,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isUrgent ? AppColors.danger.withValues(alpha: 0.2) : AppColors.primary.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              isUrgent ? Icons.warning_amber_rounded : Icons.access_time_rounded,
+              color: isUrgent ? AppColors.danger : AppColors.primary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: isUrgent ? AppColors.danger : Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isUrgent ? AppColors.danger : Colors.white.withValues(alpha: 0.9),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
